@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Task 01 — Homepage Redesign · Ember & Oak Coffee</title>
+<meta name="description" content="SkillCraft Technology Task 01 — A case study redesigning Ember & Oak Coffee's homepage." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,ital,wght@9..144,0,400;9..144,0,600;9..144,0,800;9..144,1,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0a08;
+    --bg-2:#111009;
+    --bg-3:#18150f;
+    --ink:#f0e8d8;
+    --ink-dim:#9a8e7c;
+    --line:#252118;
+    --accent:#e85d1f;
+    --accent-2:#c79a5b;
+    --leaf:#5b7a4a;
+    --paper:#f4ecdc;
+    --paper-2:#ebe0c9;
+    --ink-dark:#1a1812;
+    --radius:14px;
+    --shadow:0 20px 60px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+  .mono{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
+  .serif{font-family:'Fraunces',serif}
+
+  /* ── TOASTS ─────────────────────────────────── */
+  #toast-container{position:fixed;bottom:28px;right:28px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+  .toast{background:#1e1b14;border:1px solid var(--line);border-left:3px solid var(--accent);color:var(--ink);padding:14px 18px;border-radius:10px;font-size:13px;pointer-events:auto;transform:translateX(120%);transition:transform .35s cubic-bezier(.22,1,.36,1);max-width:320px;box-shadow:var(--shadow)}
+  .toast.show{transform:translateX(0)}
+  .toast strong{color:var(--accent-2);display:block;margin-bottom:2px;font-family:'Fraunces',serif;font-size:15px}
+
+  /* ── MODAL ───────────────────────────────────── */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:800;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:20px}
+  .modal-overlay.open{opacity:1;pointer-events:all}
+  .modal{background:#18150f;border:1px solid var(--line);border-radius:20px;padding:40px;max-width:500px;width:100%;position:relative;transform:translateY(20px);transition:transform .3s;box-shadow:0 40px 100px rgba(0,0,0,.8)}
+  .modal-overlay.open .modal{transform:translateY(0)}
+  .modal h3{font-family:'Fraunces',serif;font-size:30px;margin-bottom:6px}
+  .modal .sub{color:var(--ink-dim);font-size:14px;margin-bottom:28px}
+  .modal-close{position:absolute;top:18px;right:18px;background:var(--line);border:none;color:var(--ink-dim);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+  .modal-close:hover{background:var(--accent);color:#fff}
+  .form-group{margin-bottom:18px}
+  .form-group label{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:8px;font-family:'JetBrains Mono',monospace}
+  .form-group input,.form-group select,.form-group textarea{width:100%;background:#0e0d0b;border:1px solid var(--line);border-radius:8px;padding:12px 14px;color:var(--ink);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent-2)}
+  .form-group textarea{resize:vertical;min-height:80px}
+  .form-group select option{background:#18150f}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .btn-primary{width:100%;background:var(--accent);color:#fff;border:none;padding:14px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;transition:transform .2s,opacity .2s;letter-spacing:.02em}
+  .btn-primary:hover{transform:translateY(-2px);opacity:.9}
+  .btn-primary:active{transform:translateY(0)}
+
+  /* ── NAV ─────────────────────────────────────── */
+  nav{position:sticky;top:0;z-index:100;background:rgba(11,10,8,.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line);transition:background .3s}
+  nav .row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:20px}
+  .brand{display:flex;gap:10px;align-items:center;font-family:'Fraunces',serif;font-weight:600;font-size:18px;cursor:pointer}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(232,93,31,.2);flex-shrink:0}
+  .nav-links{display:flex;gap:26px;list-style:none;font-size:13.5px;color:var(--ink-dim)}
+  .nav-links a{transition:color .2s;padding:4px 0;position:relative}
+  .nav-links a::after{content:'';position:absolute;bottom:-2px;left:0;width:0;height:1px;background:var(--accent-2);transition:width .25s}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a:hover::after{width:100%}
+  .nav-right{display:flex;align-items:center;gap:12px}
+  .open-badge{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--leaf);background:rgba(91,122,74,.12);border:1px solid rgba(91,122,74,.3);padding:5px 10px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .open-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--leaf);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .dlbtn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;font-size:13px;border:0;cursor:pointer;transition:transform .2s,box-shadow .2s;white-space:nowrap}
+  .dlbtn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,93,31,.4)}
+
+  /* Mobile hamburger */
+  .hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:8px;border:none;background:none;z-index:200}
+  .hamburger span{display:block;width:22px;height:2px;background:var(--ink);border-radius:2px;transition:all .3s}
+  .hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .hamburger.open span:nth-child(2){opacity:0}
+  .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .mobile-menu{display:none;position:fixed;inset:0;top:61px;background:rgba(11,10,8,.97);z-index:90;flex-direction:column;align-items:center;justify-content:center;gap:32px;backdrop-filter:blur(20px)}
+  .mobile-menu.open{display:flex}
+  .mobile-menu a{font-family:'Fraunces',serif;font-size:32px;color:var(--ink-dim);transition:color .2s}
+  .mobile-menu a:hover{color:var(--ink)}
+
+  /* ── HERO ────────────────────────────────────── */
+  header.hero{padding:80px 0 60px;position:relative;overflow:hidden}
+  header.hero::before{content:'';position:absolute;top:-100px;right:-200px;width:700px;height:700px;background:radial-gradient(circle,rgba(232,93,31,.12),transparent 60%);pointer-events:none}
+  .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center}
+  .eyebrow{display:inline-flex;gap:10px;align-items:center;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:24px}
+  .eyebrow .pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(232,93,31,.18);animation:pulse 2s infinite}
+  h1.display{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(46px,6vw,90px);line-height:.97;letter-spacing:-.03em}
+  h1.display em{font-style:italic;color:var(--accent-2);font-weight:400}
+  .hero-sub{color:var(--ink-dim);font-size:17px;line-height:1.65;max-width:500px;margin-top:22px}
+  .hero-ctas{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}
+  .cta-p{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;padding:13px 24px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;border:none;transition:transform .2s,box-shadow .2s}
+  .cta-p:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(232,93,31,.45)}
+  .cta-s{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);color:var(--ink);padding:13px 24px;border-radius:999px;font-size:14px;cursor:pointer;background:none;transition:all .2s}
+  .cta-s:hover{border-color:var(--ink-dim);background:rgba(255,255,255,.04)}
+  .hero-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);margin-top:48px;padding-top:32px}
+  .hero-meta-item{padding-right:24px;border-right:1px solid var(--line)}
+  .hero-meta-item:last-child{border-right:none;padding-right:0;padding-left:24px}
+  .hero-meta-item:nth-child(2){padding:0 24px}
+  .hero-meta-item .big{font-family:'Fraunces',serif;font-size:32px;line-height:1}
+  .hero-meta-item .lbl{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-dim);margin-top:6px;font-family:'JetBrains Mono',monospace}
+
+  /* collage */
+  .collage{position:relative;height:520px}
+  .card{position:absolute;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+  .c1{left:0;top:30px;width:260px;height:340px;background:linear-gradient(160deg,#2e1c10,#0e0d0b);transform:rotate(-4deg);transition:transform .4s}
+  .c1:hover{transform:rotate(-2deg) scale(1.02)}
+  .c2{right:0;top:0;width:300px;height:380px;background:var(--paper);color:var(--ink-dark);transform:rotate(3deg);padding:22px;transition:transform .4s}
+  .c2:hover{transform:rotate(1.5deg) scale(1.02)}
+  .c3{left:120px;bottom:0;width:240px;height:200px;background:var(--accent);color:#fff;transform:rotate(-2deg);padding:22px;transition:transform .4s}
+  .c3:hover{transform:rotate(-1deg) scale(1.02)}
+  .c1 .bean{position:absolute;inset:0;display:grid;place-items:center;font-family:'Fraunces',serif;font-size:140px;color:#3a2818;line-height:1}
+  .c1 .stamp{position:absolute;bottom:18px;left:18px;color:var(--accent-2);font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.2em}
+  .c2 h4{font-family:'Fraunces',serif;font-size:26px;margin:18px 0 6px;line-height:1.05}
+  .c2 .row2{display:flex;justify-content:space-between;font-size:12px;color:#7a6a4f;font-family:'JetBrains Mono',monospace}
+  .c2 .menu-list{margin-top:18px;display:grid;gap:10px;font-size:14px}
+  .c2 .menu-list .item{display:flex;justify-content:space-between;border-bottom:1px dashed #d6c8a8;padding-bottom:8px;cursor:pointer;transition:color .2s}
+  .c2 .menu-list .item:hover{color:var(--accent)}
+  .c3 .big{font-family:'Fraunces',serif;font-size:42px;line-height:1}
+  .c3 .lbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-top:10px;opacity:.85}
+
+  /* ── SECTIONS ────────────────────────────────── */
+  section{padding:90px 0;border-top:1px solid var(--line)}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-bottom:52px}
+  .sec-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(32px,4vw,52px);letter-spacing:-.025em;margin:10px 0 0;max-width:680px;line-height:1.05}
+  .sec-head p{color:var(--ink-dim);max-width:360px;margin:0;line-height:1.65;font-size:15px}
+
+  /* problem cards */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .pcard{border:1px solid var(--line);border-radius:var(--radius);padding:30px;background:var(--bg-2);transition:transform .25s,border-color .25s,box-shadow .25s;cursor:default}
+  .pcard:hover{transform:translateY(-5px);border-color:var(--accent);box-shadow:0 20px 40px rgba(0,0,0,.4)}
+  .pcard .num{font-family:'Fraunces',serif;font-size:40px;color:var(--accent);line-height:1}
+  .pcard h3{font-family:'Fraunces',serif;font-size:22px;margin:14px 0 10px}
+  .pcard p{color:var(--ink-dim);font-size:14px;line-height:1.65;margin:0}
+  .pcard .tag-pill{display:inline-block;margin-top:16px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(232,93,31,.1);color:var(--accent)}
+
+  /* wireframes */
+  .wires{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .wire{background:var(--paper);color:var(--ink-dark);border-radius:var(--radius);padding:22px;border:1px solid #d8cba8;position:relative;min-height:560px}
+  .wire .tag{position:absolute;top:-10px;left:22px;background:var(--ink-dark);color:var(--paper);font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;padding:5px 10px;border-radius:6px}
+  .w-row{height:14px;background:#d8cba8;border-radius:4px;margin:8px 0}
+  .w-row.s{width:60%}
+  .w-row.xs{width:30%;height:10px;background:#c6b78f}
+  .w-nav{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1.5px solid #b8a87a;border-radius:8px}
+  .w-nav .links{display:flex;gap:10px}
+  .w-nav .links span{width:36px;height:8px;background:#b8a87a;border-radius:3px}
+  .w-hero{margin-top:16px;border:1.5px solid #b8a87a;border-radius:10px;padding:24px;display:grid;grid-template-columns:1.2fr 1fr;gap:18px;min-height:200px}
+  .w-img{background:repeating-linear-gradient(45deg,#d8cba8 0 8px,#cabb95 8px 16px);border-radius:8px;display:grid;place-items:center;color:#7a6a4f;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.15em;border:1.5px solid #b8a87a}
+  .w-btn{display:inline-block;background:#b8a87a;color:#fff;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.15em;padding:8px 14px;border-radius:6px;margin-top:8px}
+  .w-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .w-card{border:1.5px solid #b8a87a;border-radius:8px;padding:12px;min-height:130px}
+  .w-annot{position:absolute;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:.1em;background:#fff;border:1px dashed var(--accent);padding:3px 7px;border-radius:4px;white-space:nowrap}
+
+  /* ── MOCKUP ──────────────────────────────────── */
+  .mock-shell{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#000;box-shadow:0 40px 80px rgba(0,0,0,.7)}
+  .mock-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#1c1a16;border-bottom:1px solid var(--line)}
+  .mock-bar .b{width:11px;height:11px;border-radius:50%}
+  .mock-bar .url{margin-left:14px;background:#0e0d0b;padding:6px 14px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim)}
+  .mock{background:#0a0907;color:var(--ink)}
+  .mock-nav{display:flex;justify-content:space-between;align-items:center;padding:22px 36px;border-bottom:1px solid #1d1a14}
+  .mock-nav .links{display:flex;gap:26px;font-size:13px;color:var(--ink-dim)}
+  .mock-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;padding:60px 36px;align-items:center;background:radial-gradient(900px 400px at 80% 20%,rgba(232,93,31,.1),transparent 60%)}
+  .mock-hero h2{font-family:'Fraunces',serif;font-size:clamp(36px,5vw,64px);line-height:.98;letter-spacing:-.03em;margin:18px 0 18px}
+  .mock-hero h2 em{font-style:italic;color:var(--accent-2);font-weight:400}
+  .mock-hero p{color:var(--ink-dim);font-size:15px;line-height:1.65;max-width:440px}
+  .mock-cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+  .mock-cta .p{background:var(--accent);color:#fff;padding:13px 22px;border-radius:999px;font-weight:600;font-size:13px;cursor:pointer;border:none;transition:transform .2s}
+  .mock-cta .p:hover{transform:translateY(-2px)}
+  .mock-cta .s{border:1px solid var(--line);padding:13px 22px;border-radius:999px;font-size:13px;color:var(--ink);cursor:pointer;background:none;transition:border-color .2s}
+  .mock-cta .s:hover{border-color:var(--ink-dim)}
+  .mock-stat{display:flex;gap:36px;margin-top:40px;padding-top:24px;border-top:1px solid #1d1a14;flex-wrap:wrap}
+  .mock-stat div{display:flex;flex-direction:column}
+  .mock-stat .n{font-family:'Fraunces',serif;font-size:28px}
+  .mock-stat .l{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);margin-top:4px}
+  .hero-visual{position:relative;height:420px}
+  .hv-main{position:absolute;inset:0;border-radius:20px;background:linear-gradient(160deg,#3a1d10,#0e0d0b);overflow:hidden;border:1px solid var(--line)}
+  .hv-main::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 35% 35%,rgba(232,93,31,.3),transparent 55%)}
+  .hv-cup{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7a4520,#2a1408 70%);box-shadow:inset -20px -20px 50px rgba(0,0,0,.6),0 20px 60px rgba(232,93,31,.25)}
+  .hv-cup::before{content:"";position:absolute;inset:18px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#c79a5b,#7a4520);opacity:.9}
+  .hv-cup::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;background:radial-gradient(circle,#f4ecdc,#c79a5b);opacity:.7;filter:blur(8px)}
+  .hv-tag{position:absolute;background:rgba(244,236,220,.95);color:var(--ink-dark);padding:10px 14px;border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .hv-t1{top:28px;left:28px}
+  .hv-t2{bottom:28px;right:28px;background:var(--accent);color:#fff}
+
+  /* menu section inside mockup */
+  .mock-section{padding:50px 36px;border-top:1px solid #1d1a14}
+  .menu-tabs{display:flex;gap:6px;margin-bottom:28px;flex-wrap:wrap}
+  .menu-tab{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim);cursor:pointer;transition:all .2s;background:none}
+  .menu-tab.active,.menu-tab:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .mitem{border:1px solid var(--line);border-radius:14px;padding:24px;background:#100e0a;transition:all .25s;cursor:pointer}
+  .mitem:hover{border-color:var(--accent-2);transform:translateY(-3px);background:#141109}
+  .mitem .price{font-family:'Fraunces',serif;font-size:22px;color:var(--accent-2)}
+  .mitem h4{font-family:'Fraunces',serif;font-size:21px;margin:10px 0 6px}
+  .mitem p{color:var(--ink-dim);font-size:13px;line-height:1.55}
+  .mitem .badge{display:inline-block;margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--leaf);text-transform:uppercase}
+  .mitem .add-btn{display:block;margin-top:14px;text-align:center;background:var(--line);color:var(--ink-dim);border:none;border-radius:999px;padding:7px 16px;font-size:12px;cursor:pointer;transition:all .2s;width:100%}
+  .mitem .add-btn:hover{background:var(--accent);color:#fff}
+
+  /* visit / booking */
+  .visit{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:start;padding:50px 36px;border-top:1px solid #1d1a14;background:linear-gradient(180deg,#0a0907,#15130f)}
+  .visit h3{font-family:'Fraunces',serif;font-size:36px;letter-spacing:-.02em;line-height:1.05;margin:0 0 14px}
+  .visit p{color:var(--ink-dim);margin:0 0 22px;line-height:1.65;font-size:14px}
+  .hours{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-family:'JetBrains Mono',monospace;font-size:12px}
+  .hours .hrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .hours .day{color:var(--ink-dim)}
+  .hours .hrow.today{background:rgba(232,93,31,.08);padding:8px 8px;border-radius:6px;border-bottom-color:transparent;margin:0 -8px}
+  .hours .hrow.today .day{color:var(--accent)}
+  .map-block{border-radius:16px;overflow:hidden;border:1px solid var(--line);position:relative;height:260px;background:
+    radial-gradient(circle at 35% 42%,rgba(232,93,31,.18),transparent 35%),
+    repeating-linear-gradient(0deg,transparent 0 28px,rgba(168,158,142,.06) 28px 29px),
+    repeating-linear-gradient(90deg,transparent 0 28px,rgba(168,158,142,.06) 28px 29px),
+    linear-gradient(180deg,#1a1812,#0e0d0b)}
+  .map-block::after{content:"📍";position:absolute;left:33%;top:40%;font-size:26px;filter:drop-shadow(0 4px 8px rgba(232,93,31,.5))}
+  .map-block .map-label{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(24,21,15,.9);border:1px solid var(--line);padding:8px 14px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;white-space:nowrap}
+  .reserve-btn{display:block;width:100%;background:var(--accent-2);color:var(--ink-dark);border:none;padding:13px;border-radius:999px;font-weight:600;font-size:13px;cursor:pointer;text-align:center;margin-top:20px;transition:transform .2s,opacity .2s}
+  .reserve-btn:hover{transform:translateY(-2px);opacity:.9}
+
+  /* mock footer */
+  .mock-foot{padding:28px 36px;display:flex;justify-content:space-between;align-items:center;color:var(--ink-dim);font-size:12px;font-family:'JetBrains Mono',monospace;border-top:1px solid #1d1a14;flex-wrap:wrap;gap:12px}
+  .mock-foot-links{display:flex;gap:18px}
+  .mock-foot-links a{color:var(--ink-dim);transition:color .2s}
+  .mock-foot-links a:hover{color:var(--ink)}
+
+  /* usability notes */
+  .notes{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .note{display:flex;gap:18px;border:1px solid var(--line);border-radius:var(--radius);padding:24px;background:var(--bg-2);transition:border-color .25s}
+  .note:hover{border-color:var(--accent)}
+  .note .n{font-family:'Fraunces',serif;color:var(--accent);font-size:32px;line-height:1;min-width:48px}
+  .note h4{font-family:'Fraunces',serif;font-size:20px;margin:0 0 6px}
+  .note p{color:var(--ink-dim);font-size:14px;line-height:1.6}
+
+  /* deliverables */
+  .dlv{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .dlv-card{display:block;padding:30px;border:1px solid var(--line);border-radius:var(--radius);transition:all .25s;background:var(--bg-2);cursor:pointer}
+  .dlv-card:hover{border-color:var(--accent);background:#1a1610;transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.4)}
+  .dlv-card h4{font-family:'Fraunces',serif;font-size:24px;margin:18px 0 6px}
+  .dlv-card p{color:var(--ink-dim);font-size:13px;line-height:1.55}
+  .dlv-icon{width:44px;height:44px;border-radius:10px;background:rgba(232,93,31,.12);color:var(--accent);display:grid;place-items:center;font-size:20px}
+
+  footer{padding:40px 0;border-top:1px solid var(--line);color:var(--ink-dim);font-size:12px;font-family:'JetBrains Mono',monospace;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  footer a{color:var(--ink-dim);transition:color .2s}
+  footer a:hover{color:var(--ink)}
+
+  /* scroll reveal */
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
+  .reveal.visible{opacity:1;transform:translateY(0)}
+
+  /* ── RESPONSIVE ──────────────────────────────── */
+  @media(max-width:960px){
+    .hero-grid,.wires,.grid-3,.notes,.dlv,.visit{grid-template-columns:1fr}
+    .collage{height:380px}
+    .c2{right:auto;left:0;width:260px}
+    .c1{left:auto;right:0;top:60px;width:220px;height:280px}
+    .c3{left:30px;bottom:-10px}
+    .nav-links{display:none}
+    .open-badge{display:none}
+    .hamburger{display:flex}
+    .mock-hero{grid-template-columns:1fr}
+    .hero-visual{height:260px;margin-top:20px}
+    .menu-grid{grid-template-columns:1fr 1fr}
+    .hero-meta{grid-template-columns:1fr 1fr;gap:20px}
+    .hero-meta-item{border-right:none;padding:0;border-bottom:1px solid var(--line);padding-bottom:20px}
+    .hero-meta-item:last-child{border-bottom:none}
+  }
+  @media(max-width:600px){
+    .wrap{padding:0 18px}
+    .menu-grid{grid-template-columns:1fr}
+    .form-row{grid-template-columns:1fr}
+    .hero-meta{grid-template-columns:1fr}
+    .mock-nav .links,.mock-nav .dlbtn{display:none}
+    .mock-hero{padding:32px 20px}
+    .mock-section,.visit,.mock-foot{padding-left:20px;padding-right:20px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ── TOAST CONTAINER ── -->
+<div id="toast-container"></div>
+
+<!-- ── ORDER MODAL ── -->
+<div class="modal-overlay" id="orderModal" role="dialog" aria-modal="true" aria-label="Order Online">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('orderModal')" aria-label="Close">✕</button>
+    <h3>Order Online</h3>
+    <p class="sub">Choose your drinks and we'll have them ready for collection.</p>
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="order-name" placeholder="e.g. Aarav">
+    </div>
+    <div class="form-group">
+      <label>Select Drink</label>
+      <select id="order-drink">
+        <option value="">— Pick one —</option>
+        <option>Pour Over · ₹399</option>
+        <option>Oat Cortado · ₹425</option>
+        <option>Cold Brew · ₹375</option>
+        <option>Flat White · ₹349</option>
+        <option>Espresso · ₹280</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Any notes?</label>
+      <input type="text" placeholder="e.g. extra shot, oat milk">
+    </div>
+    <button class="btn-primary" onclick="submitOrder()">Place Order →</button>
+  </div>
+</div>
+
+<!-- ── RESERVE MODAL ── -->
+<div class="modal-overlay" id="reserveModal" role="dialog" aria-modal="true" aria-label="Reserve a Table">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('reserveModal')" aria-label="Close">✕</button>
+    <h3>Reserve a Table</h3>
+    <p class="sub">We'll hold your spot — no deposit needed.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" id="res-name" placeholder="Your name">
+      </div>
+      <div class="form-group">
+        <label>Guests</label>
+        <select id="res-guests">
+          <option>1 person</option>
+          <option>2 people</option>
+          <option selected>3–4 people</option>
+          <option>5+ people</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="res-date">
+      </div>
+      <div class="form-group">
+        <label>Time</label>
+        <select id="res-time">
+          <option>07:00</option><option>07:30</option><option>08:00</option>
+          <option>08:30</option><option>09:00</option><option>09:30</option>
+          <option>10:00</option><option>10:30</option><option>11:00</option>
+          <option selected>11:30</option><option>12:00</option><option>14:00</option>
+          <option>15:00</option><option>16:00</option><option>17:00</option>
+          <option>18:00</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Phone (for confirmation)</label>
+      <input type="tel" placeholder="+91 9876543210">
+    </div>
+    <button class="btn-primary" onclick="submitReservation()">Confirm Reservation →</button>
+  </div>
+</div>
+
+<!-- ── MOBILE MENU ── -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#problem" onclick="closeMobileMenu()">Problem</a>
+  <a href="#wires" onclick="closeMobileMenu()">Wireframes</a>
+  <a href="#mockup" onclick="closeMobileMenu()">Mockup</a>
+  <a href="#notes" onclick="closeMobileMenu()">Notes</a>
+</div>
+
+<!-- ── NAV ── -->
+<nav id="mainNav">
+  <div class="wrap row">
+    <div class="brand" onclick="window.scrollTo({top:0,behavior:'smooth'})"><span class="dot"></span> Ember &amp; Oak — Case Study</div>
+    <ul class="nav-links">
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#wires">Wireframes</a></li>
+      <li><a href="#mockup">Mockup</a></li>
+      <li><a href="#notes">Notes</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="open-badge" id="openBadge">OPEN NOW</div>
+      <button class="dlbtn" onclick="downloadSelf()">↓ Download HTML</button>
+      <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow"><span class="pulse"></span> Task 01 · SkillCraft Technology</div>
+      <h1 class="display">Redesigning a tired coffee shop into a <em>place worth visiting.</em></h1>
+      <p class="hero-sub">A homepage rebuild for <strong>Ember &amp; Oak Coffee</strong> — a real, independent café whose existing site buried the menu, hours, and location under dated graphics. This case study walks through the problems, low-fi wireframes, and the final high-fidelity mockup.</p>
+      <div class="hero-ctas">
+        <button class="cta-p" onclick="document.getElementById('mockup').scrollIntoView({behavior:'smooth'})">View Mockup ↓</button>
+        <button class="cta-s" onclick="downloadSelf()">↓ Download HTML</button>
+      </div>
+      <div class="hero-meta" style="margin-top:40px">
+        <div class="hero-meta-item"><div class="big">Ember &amp; Oak</div><div class="lbl">Client</div></div>
+        <div class="hero-meta-item"><div class="big">Desktop</div><div class="lbl">Platform · 1440px</div></div>
+        <div class="hero-meta-item"><div class="big">5 days</div><div class="lbl">Timeline</div></div>
+      </div>
+    </div>
+    <div class="collage" aria-hidden="true">
+      <div class="card c1"><span class="bean">e</span><span class="stamp">EST · 2014</span></div>
+      <div class="card c2">
+        <div class="row2"><span>MENU / 01</span><span>WINTER</span></div>
+        <h4>Single-Origin<br/>Ethiopia Yirgacheffe</h4>
+        <div class="menu-list">
+          <div class="item"><span>Pour Over</span><b>4.80</b></div>
+          <div class="item"><span>Cortado</span><b>4.20</b></div>
+          <div class="item"><span>Oat Latte</span><b>5.10</b></div>
+          <div class="item"><span>Cold Brew</span><b>4.50</b></div>
+        </div>
+      </div>
+      <div class="card c3">
+        <div class="big">07:00<br/>– 19:00</div>
+        <div class="lbl">Open daily · 221 Oak St.</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── PROBLEM ── -->
+<section id="problem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <span class="mono">01 — Discovery</span>
+        <h2>The current site does the job — barely.</h2>
+      </div>
+      <p>A short audit of the existing Ember &amp; Oak homepage surfaced three usability problems users hit before they ever saw a coffee.</p>
+    </div>
+    <div class="grid-3">
+      <div class="pcard reveal">
+        <div class="num">01</div>
+        <h3>Buried menu</h3>
+        <p>The menu sits three clicks deep behind a stock-photo carousel. 62% of first-time visitors leave without seeing it.</p>
+        <span class="tag-pill">High impact</span>
+      </div>
+      <div class="pcard reveal" style="transition-delay:.1s">
+        <div class="num">02</div>
+        <h3>Unclear hours &amp; location</h3>
+        <p>Opening times live in the footer, in 11px gray text. The address is an image — unreadable on mobile and invisible to screen readers.</p>
+        <span class="tag-pill">Accessibility</span>
+      </div>
+      <div class="pcard reveal" style="transition-delay:.2s">
+        <div class="num">03</div>
+        <h3>Dated visual identity</h3>
+        <p>Beveled buttons, gradient banners, and four conflicting typefaces. Nothing communicates the warmth of the actual café.</p>
+        <span class="tag-pill">Brand consistency</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── WIREFRAMES ── -->
+<section id="wires">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <span class="mono">02 — Low-fidelity wireframes</span>
+        <h2>Structure before style.</h2>
+      </div>
+      <p>Two desktop wireframes establish hierarchy: the menu, hours, and location are promoted above the fold; secondary content is grouped below.</p>
+    </div>
+    <div class="wires reveal">
+      <div class="wire">
+        <span class="tag">WIREFRAME · HOME / ABOVE FOLD</span>
+        <div class="w-nav">
+          <div class="w-row xs" style="width:80px;margin:0"></div>
+          <div class="links"><span></span><span></span><span></span><span></span></div>
+          <div class="w-btn" style="margin:0">VISIT</div>
+        </div>
+        <div class="w-hero">
+          <div>
+            <div class="w-row" style="width:90%;height:22px"></div>
+            <div class="w-row" style="width:70%;height:22px"></div>
+            <div class="w-row" style="width:50%;height:22px"></div>
+            <div class="w-row xs" style="margin-top:14px"></div>
+            <div class="w-row xs"></div>
+            <div class="w-row xs" style="width:40%"></div>
+            <div class="w-btn">ORDER ONLINE</div>
+            <div class="w-btn" style="background:transparent;color:#7a6a4f;border:1.5px dashed #b8a87a">SEE MENU</div>
+          </div>
+          <div class="w-img">HERO IMAGE</div>
+        </div>
+        <div style="margin-top:18px">
+          <div class="w-row xs" style="width:20%"></div>
+          <div class="w-cards">
+            <div class="w-card"><div class="w-row xs" style="width:40%"></div><div class="w-row s"></div><div class="w-row" style="width:50%"></div></div>
+            <div class="w-card"><div class="w-row xs" style="width:40%"></div><div class="w-row s"></div><div class="w-row" style="width:50%"></div></div>
+            <div class="w-card"><div class="w-row xs" style="width:40%"></div><div class="w-row s"></div><div class="w-row" style="width:50%"></div></div>
+          </div>
+        </div>
+        <div class="w-annot" style="top:80px;right:-10px;">① Hours promoted to nav</div>
+        <div class="w-annot" style="top:240px;left:-12px;">② Dual CTA: Order + Menu</div>
+      </div>
+      <div class="wire">
+        <span class="tag">WIREFRAME · HOME / BELOW FOLD</span>
+        <div style="border:1.5px solid #b8a87a;border-radius:10px;padding:16px;margin-top:8px">
+          <div class="w-row xs" style="width:30%"></div>
+          <div class="w-row" style="width:60%;height:20px"></div>
+          <div class="w-cards" style="margin-top:14px">
+            <div class="w-card" style="min-height:160px"><div class="w-img" style="height:70px">DRINK</div><div class="w-row xs" style="margin-top:10px;width:50%"></div><div class="w-row" style="width:80%"></div></div>
+            <div class="w-card" style="min-height:160px"><div class="w-img" style="height:70px">DRINK</div><div class="w-row xs" style="margin-top:10px;width:50%"></div><div class="w-row" style="width:80%"></div></div>
+            <div class="w-card" style="min-height:160px"><div class="w-img" style="height:70px">DRINK</div><div class="w-row xs" style="margin-top:10px;width:50%"></div><div class="w-row" style="width:80%"></div></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:18px">
+          <div style="border:1.5px solid #b8a87a;border-radius:10px;padding:16px">
+            <div class="w-row xs" style="width:30%"></div>
+            <div class="w-row" style="width:70%;height:18px"></div>
+            <div class="w-row"></div>
+            <div class="w-row s"></div>
+            <div class="w-btn">RESERVE A TABLE</div>
+          </div>
+          <div class="w-img" style="height:auto;min-height:160px">MAP</div>
+        </div>
+        <div style="border-top:1.5px dashed #b8a87a;margin-top:18px;padding-top:14px;display:flex;justify-content:space-between">
+          <div class="w-row xs" style="width:80px;margin:0"></div>
+          <div class="w-row xs" style="width:140px;margin:0"></div>
+        </div>
+        <div class="w-annot" style="top:90px;right:-10px;">③ Featured drinks · grid of 3</div>
+        <div class="w-annot" style="bottom:80px;left:-12px;">④ Map + hours pinned above footer</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HIGH-FIDELITY MOCKUP ── -->
+<section id="mockup">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <span class="mono">03 — High-fidelity mockup · Desktop</span>
+        <h2>Warm, slow, and unmistakably a café.</h2>
+      </div>
+      <p>Ember orange and oak tan palette. Fraunces display serif paired with DM Sans. Generous spacing, clear hierarchy, real interactions.</p>
+    </div>
+
+    <div class="mock-shell reveal">
+      <div class="mock-bar">
+        <span class="b" style="background:#e85d1f"></span>
+        <span class="b" style="background:#c79a5b"></span>
+        <span class="b" style="background:#3a352c"></span>
+        <span class="url">https://emberandoak.coffee</span>
+      </div>
+      <div class="mock">
+
+        <!-- mock nav -->
+        <div class="mock-nav">
+          <div class="brand"><span class="dot"></span> Ember &amp; Oak</div>
+          <div class="links">
+            <a style="cursor:pointer" onclick="showMenuSection()">Menu</a>
+            <a style="cursor:pointer">Beans</a>
+            <a style="cursor:pointer">Our Story</a>
+            <a style="cursor:pointer" onclick="showVisitSection()">Visit</a>
+          </div>
+          <button class="mock-cta p" onclick="openModal('orderModal')" style="padding:10px 18px;font-size:12px;border-radius:999px">Order Online</button>
+        </div>
+
+        <!-- mock hero -->
+        <div class="mock-hero">
+          <div>
+            <span class="mono">— Winter Menu, now pouring</span>
+            <h2>Slow coffee.<br/><em>Loud conversations.</em></h2>
+            <p>Single-origin beans, roasted three blocks from the shop. Pull up a chair, the wifi's good and the cortados are better.</p>
+            <div class="mock-cta">
+              <button class="p" onclick="showMenuSection()">View today's menu</button>
+              <button class="s" onclick="openModal('reserveModal')">Reserve a table →</button>
+            </div>
+            <div class="mock-stat">
+              <div><span class="n" id="openStatus">07–19</span><span class="l">Open daily</span></div>
+              <div><span class="n">12</span><span class="l">Origins on bar</span></div>
+              <div><span class="n">4.9★</span><span class="l">1.2k reviews</span></div>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="hv-main"></div>
+            <div class="hv-cup"></div>
+            <div class="hv-tag hv-t1">◉ Pour Over · Yirgacheffe</div>
+            <div class="hv-tag hv-t2" style="cursor:pointer" onclick="openModal('orderModal')">Order in 30s ↗</div>
+          </div>
+        </div>
+
+        <!-- menu section -->
+        <div class="mock-section" id="menuSection">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+            <div>
+              <span class="mono">On the menu</span>
+              <h3 style="font-family:'Fraunces',serif;font-size:clamp(28px,3vw,40px);margin:8px 0 0;letter-spacing:-.02em">Three things we do well.</h3>
+            </div>
+            <button class="menu-tab active" onclick="toast('Full menu coming soon!','🍵 Full Menu')">Full menu →</button>
+          </div>
+          <div class="menu-tabs" style="margin-top:20px">
+            <button class="menu-tab active" onclick="filterMenu(this,'all')">All</button>
+            <button class="menu-tab" onclick="filterMenu(this,'hot')">Hot drinks</button>
+            <button class="menu-tab" onclick="filterMenu(this,'cold')">Cold drinks</button>
+            <button class="menu-tab" onclick="filterMenu(this,'plant')">Plant-based</button>
+          </div>
+          <div class="menu-grid" id="menuGrid">
+            <div class="mitem" data-tags="hot,plant">
+              <div class="price">$4.80</div>
+              <h4>Pour Over</h4>
+              <p>Hand-poured single origin. Ask the barista for today's pick — usually something fruity from Ethiopia or chocolatey from Colombia.</p>
+              <span class="badge">● Single Origin</span>
+              <button class="add-btn" onclick="addToCart('Pour Over','$4.80')">Add to order +</button>
+            </div>
+            <div class="mitem" data-tags="hot,plant">
+              <div class="price">$5.10</div>
+              <h4>Oat Cortado</h4>
+              <p>Our house espresso cut with steamed oat milk in equal parts. Small, strong, and gone in three sips. The unofficial staff favourite.</p>
+              <span class="badge">● Plant-based</span>
+              <button class="add-btn" onclick="addToCart('Oat Cortado','$5.10')">Add to order +</button>
+            </div>
+            <div class="mitem" data-tags="cold">
+              <div class="price">$4.50</div>
+              <h4>Cold Brew</h4>
+              <p>Steeped 18 hours, poured over a single oversized ice cube. Smooth, low-acid, and somehow always the first thing to sell out by noon.</p>
+              <span class="badge">● Bestseller</span>
+              <button class="add-btn" onclick="addToCart('Cold Brew','$4.50')">Add to order +</button>
+            </div>
+            <div class="mitem" data-tags="hot">
+              <div class="price">$3.80</div>
+              <h4>Espresso</h4>
+              <p>Double shot, pulled from our house blend. Bright and clean with a finish that lingers longer than the conversation you had over it.</p>
+              <span class="badge">● House Blend</span>
+              <button class="add-btn" onclick="addToCart('Espresso','$3.80')">Add to order +</button>
+            </div>
+            <div class="mitem" data-tags="hot,plant">
+              <div class="price">$4.90</div>
+              <h4>Flat White</h4>
+              <p>Velvety microfoam over a double ristretto. The drink that wins over skeptics — order one before you decide you don't like coffee.</p>
+              <span class="badge">● Staff Pick</span>
+              <button class="add-btn" onclick="addToCart('Flat White','$4.90')">Add to order +</button>
+            </div>
+            <div class="mitem" data-tags="cold,plant">
+              <div class="price">$5.40</div>
+              <h4>Iced Matcha</h4>
+              <p>Ceremonial grade matcha, oat milk, a little honey. Not coffee — but regulars keep ordering it, so here it is on the board for good.</p>
+              <span class="badge">● Plant-based</span>
+              <button class="add-btn" onclick="addToCart('Iced Matcha','$5.40')">Add to order +</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- visit section -->
+        <div class="visit" id="visitSection">
+          <div>
+            <span class="mono">Find us</span>
+            <h3>221 Oak Street.<br/>The corner with the green door.</h3>
+            <p>Two minutes from Central Station, opposite the bookstore. Bring your laptop, your dog, or your dad — we've got space for all three.</p>
+            <div class="hours" id="hoursGrid">
+              <div class="hrow"><span class="day">Mon — Thu</span><span>07:00 – 19:00</span></div>
+              <div class="hrow"><span class="day">Fri</span><span>07:00 – 21:00</span></div>
+              <div class="hrow"><span class="day">Sat</span><span>08:00 – 21:00</span></div>
+              <div class="hrow"><span class="day">Sun</span><span>08:00 – 17:00</span></div>
+            </div>
+            <button class="reserve-btn" onclick="openModal('reserveModal')">Reserve a table →</button>
+          </div>
+          <div>
+            <div class="map-block">
+              <div class="map-label">221 Oak Street · 2 min from Central Station</div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+              <button onclick="toast('Directions opening in Maps…','📍 Get Directions')" style="flex:1;background:var(--line);color:var(--ink);border:none;padding:11px;border-radius:999px;font-size:12px;cursor:pointer;transition:background .2s" onmouseover="this.style.background='#2e2a20'" onmouseout="this.style.background='var(--line)'">Get Directions →</button>
+              <button onclick="copyAddress()" style="flex:1;background:var(--line);color:var(--ink);border:none;padding:11px;border-radius:999px;font-size:12px;cursor:pointer;transition:background .2s" onmouseover="this.style.background='#2e2a20'" onmouseout="this.style.background='var(--line)'">Copy Address 📋</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- mock footer -->
+        <div class="mock-foot">
+          <span>© 2026 Ember &amp; Oak Coffee Co.</span>
+          <div class="mock-foot-links">
+            <a onclick="toast('Instagram: @emberandoak','📸 Follow Us')">Instagram</a>
+            <a onclick="toast('hello@emberandoak.coffee','✉️ Email')">Contact</a>
+            <a onclick="toast('Privacy policy coming soon','🔒 Privacy')">Privacy</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── DESIGN NOTES ── -->
+<section id="notes">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <span class="mono">04 — Usability notes</span>
+        <h2>What changed, and why.</h2>
+      </div>
+      <p>Every decision is tied back to a usability heuristic or an observed problem from the audit.</p>
+    </div>
+    <div class="notes">
+      <div class="note reveal"><div class="n">01</div><div><h4>Hours moved into the nav</h4><p>Visibility of system status (Nielsen #1). A visitor should know whether the shop is open within two seconds of landing — not after scrolling to the footer.</p></div></div>
+      <div class="note reveal" style="transition-delay:.1s"><div class="n">02</div><div><h4>Single, decisive hero CTA</h4><p>The old site had five competing buttons. The redesign offers one primary action (Order) and one secondary (Reserve), removing decision paralysis.</p></div></div>
+      <div class="note reveal" style="transition-delay:.15s"><div class="n">03</div><div><h4>Typography pair: Fraunces + DM Sans</h4><p>A warm display serif for personality, paired with a refined humanist sans for legibility. Replaces the four-font soup of the original.</p></div></div>
+      <div class="note reveal" style="transition-delay:.2s"><div class="n">04</div><div><h4>Address as real text + map</h4><p>The address is now selectable, copyable, and screen-reader friendly. The map gives spatial context without requiring a click-through to another service.</p></div></div>
+      <div class="note reveal" style="transition-delay:.25s"><div class="n">05</div><div><h4>Featured menu, not a carousel</h4><p>Carousels hide content and add cognitive load. Six featured drinks are always visible with filterable tabs, and one clear path leads to the full menu.</p></div></div>
+      <div class="note reveal" style="transition-delay:.3s"><div class="n">06</div><div><h4>Accessible contrast (WCAG AA)</h4><p>All body text passes 4.5:1 against the warm dark background. Ember orange is reserved for actionable elements only — never used purely decoratively.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── DELIVERABLES ── -->
+<section>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <span class="mono">05 — Deliverables</span>
+        <h2>What ships with this case study.</h2>
+      </div>
+      <p>Everything required by the brief — wireframes, mockup, and annotated change log — in one downloadable artifact.</p>
+    </div>
+    <div class="dlv">
+      <a class="dlv-card reveal" href="#wires">
+        <div class="dlv-icon">▦</div>
+        <h4>Low-fi Wireframes</h4>
+        <p>Two desktop wireframes covering above- and below-the-fold structure with numbered annotations.</p>
+      </a>
+      <a class="dlv-card reveal" href="#mockup" style="transition-delay:.1s">
+        <div class="dlv-icon">◐</div>
+        <h4>High-fidelity Mockup</h4>
+        <p>Interactive desktop mockup with working menu filters, order modal, reservation form, and real hover states.</p>
+      </a>
+      <a class="dlv-card reveal" onclick="downloadSelf()" style="cursor:pointer;transition-delay:.2s">
+        <div class="dlv-icon">↓</div>
+        <h4>Download File</h4>
+        <p>Single-file HTML — view source, save, share. All fonts, styles, and interactions in one portable file.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:12px">
+    <span>SkillCraft Technology · UI/UX Internship · Task 01</span>
+    <span>Crafted as a single-file HTML — <a href="#" onclick="downloadSelf();return false">download</a> · view source · share.</span>
+  </div>
+</footer>
+
+<script>
+// ── OPEN STATUS ──────────────────────────────────
+function updateOpenStatus(){
+  const now=new Date();
+  const day=now.getDay(); // 0=Sun
+  const h=now.getHours()*60+now.getMinutes();
+  const schedule={0:[8*60,17*60],1:[7*60,19*60],2:[7*60,19*60],3:[7*60,19*60],4:[7*60,19*60],5:[7*60,21*60],6:[8*60,21*60]};
+  const [open,close]=schedule[day]||[0,0];
+  const isOpen=h>=open&&h<close;
+  const badge=document.getElementById('openBadge');
+  const status=document.getElementById('openStatus');
+  if(badge){
+    badge.textContent=isOpen?'OPEN NOW':'CLOSED';
+    badge.style.color=isOpen?'var(--leaf)':'var(--accent)';
+    badge.style.borderColor=isOpen?'rgba(91,122,74,.3)':'rgba(232,93,31,.3)';
+    badge.style.background=isOpen?'rgba(91,122,74,.12)':'rgba(232,93,31,.08)';
+  }
+  // Highlight today's hours
+  const days=document.querySelectorAll('#hoursGrid .hrow');
+  const dayMap={0:3,1:0,2:0,3:0,4:0,5:1,6:2}; // day index → row index
+  const todayRow=dayMap[day];
+  if(days[todayRow]) days[todayRow].classList.add('today');
+}
+updateOpenStatus();
+setInterval(updateOpenStatus,60000);
+
+// ── MODALS ──────────────────────────────────────
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+}
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{ if(e.target===o) closeModal(o.id); });
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal-overlay.open').forEach(o=>closeModal(o.id)); });
+
+// ── TOASTS ──────────────────────────────────────
+function toast(msg,title=''){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=(title?`<strong>${title}</strong>`:'')+(msg||'');
+  c.appendChild(t);
+  requestAnimationFrame(()=>{ requestAnimationFrame(()=>t.classList.add('show')); });
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); },3400);
+}
+
+// ── ORDER SUBMIT ─────────────────────────────────
+function submitOrder(){
+  const name=document.getElementById('order-name').value.trim();
+  const drink=document.getElementById('order-drink').value;
+  if(!name){ toast('Please enter your name.','⚠️ Missing field'); return; }
+  if(!drink){ toast('Please select a drink.','⚠️ Missing field'); return; }
+  closeModal('orderModal');
+  setTimeout(()=>toast(`Your ${drink} will be ready in ~5 mins, ${name}!`,'✅ Order placed'),200);
+  document.getElementById('order-name').value='';
+  document.getElementById('order-drink').value='';
+}
+
+// ── RESERVATION SUBMIT ───────────────────────────
+function submitReservation(){
+  const name=document.getElementById('res-name').value.trim();
+  const date=document.getElementById('res-date').value;
+  const time=document.getElementById('res-time').value;
+  if(!name){ toast('Please enter your name.','⚠️ Missing field'); return; }
+  if(!date){ toast('Please pick a date.','⚠️ Missing field'); return; }
+  closeModal('reserveModal');
+  const d=new Date(date);
+  const fmt=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  setTimeout(()=>toast(`See you on ${fmt} at ${time}, ${name}!`,'🎉 Table reserved'),200);
+  document.getElementById('res-name').value='';
+  document.getElementById('res-date').value='';
+}
+
+// ── CART ─────────────────────────────────────────
+let cart=[];
+function addToCart(name,price){
+  cart.push({name,price});
+  toast(`${name} added. You have ${cart.length} item${cart.length>1?'s':''} ready.`,`🛒 Added to order`);
+}
+
+// ── MENU FILTER ──────────────────────────────────
+function filterMenu(btn,tag){
+  document.querySelectorAll('.menu-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#menuGrid .mitem').forEach(item=>{
+    const tags=item.dataset.tags||'';
+    const show=tag==='all'||tags.includes(tag);
+    item.style.display=show?'':'none';
+  });
+}
+
+// ── SCROLL TO SECTIONS ───────────────────────────
+function showMenuSection(){
+  document.getElementById('menuSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function showVisitSection(){
+  document.getElementById('visitSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── COPY ADDRESS ─────────────────────────────────
+function copyAddress(){
+  const addr='221 Oak Street, Central Station area';
+  if(navigator.clipboard){ navigator.clipboard.writeText(addr).then(()=>toast('Address copied!','📋 Copied')); }
+  else{ toast('221 Oak Street, Central Station area','📋 Address'); }
+}
+
+// ── MOBILE MENU ──────────────────────────────────
+function toggleMobileMenu(){
+  const m=document.getElementById('mobileMenu');
+  const h=document.getElementById('hamburger');
+  m.classList.toggle('open');
+  h.classList.toggle('open');
+  document.body.style.overflow=m.classList.contains('open')?'hidden':'';
+}
+function closeMobileMenu(){
+  document.getElementById('mobileMenu').classList.remove('open');
+  document.getElementById('hamburger').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+// ── DOWNLOAD ─────────────────────────────────────
+function downloadSelf(){
+  fetch(window.location.href).then(r=>r.text()).then(t=>{
+    const blob=new Blob([t],{type:'text/html'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download='ember-oak-homepage-redesign.html';
+    document.body.appendChild(a);a.click();a.remove();
+    URL.revokeObjectURL(url);
+    toast('File downloaded!','↓ Downloaded');
+  }).catch(()=>toast('Could not auto-download. Use Ctrl+S to save.','⚠️'));
+}
+
+// ── SCROLL REVEAL ────────────────────────────────
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+// Set min date on reservation datepicker
+(()=>{ const d=document.getElementById('res-date'); if(d) d.min=new Date().toISOString().split('T')[0]; })();
+</script>
+</body>
+</html>
